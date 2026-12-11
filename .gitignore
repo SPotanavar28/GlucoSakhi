@@ -1,0 +1,48 @@
+﻿# Frontend dependencies and builds
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+htmlcov/
+.coverage
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Private patient data
+uploads/
+backups/
+patient_data/
+data/private/
+data/uploads/
+data/patient_records/
+
+# Local databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Generated reports
+generated_reports/
+
+# MATLAB temporary files
+*.asv
+matlab/figures/generated/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local patient reading storage
+backend/readings_store.json

@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --gs-primary: #514568;
+  --gs-secondary: #f4f0fa;
+  --gs-accent: #f2dce2;
+  --gs-lilac: #dcd0ea;
+  --gs-bg: #fffcf8;
+  --gs-card: #ffffff;
+  --gs-text: #292536;
+  --gs-muted: #817c89;
+}
+
+body {
+  background-color: var(--gs-bg);
+  color: var(--gs-text);
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+}
+
+.gs-text-large {
+  font-size: 1.125rem;
+}
+
+.gs-card {
+  background-color: #ffffff;
+  border: 1px solid #e6dff0;
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 14px rgba(81, 69, 104, 0.05);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.gs-card:hover {
+  box-shadow: 0 6px 22px rgba(81, 69, 104, 0.08);
+}
+
+.gs-btn-primary {
+  background-color: #514568;
+  color: #ffffff;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+
+.gs-btn-primary:hover {
+  background-color: #433858;
+}
+
+.gs-btn-primary:active {
+  transform: scale(0.99);
+}
+
+.gs-btn-secondary {
+  background-color: #f4f0fa;
+  color: #514568;
+  border: 1px solid #dcd0ea;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  transition: background-color 0.18s ease;
+}
+
+.gs-btn-secondary:hover {
+  background-color: #eae2f6;
+}
