@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  Activity,
+  ArrowRight,
   Calendar,
   Clock,
   Database,
@@ -20,9 +22,8 @@ import {
 import { Translations } from '../i18n/translations';
 import { formatAnalysisNumber, formatGlucoseValue } from '../services/storage';
 import { buildReadingExplanationText, speakText, stopSpeaking } from '../accessibility/speech';
-import { StatusBadge, getTargetStatusForValue } from '../components/StatusBadge';
+import { StatusBadge, TargetStatus, getTargetStatusForValue } from '../components/StatusBadge';
 import { MatlabStatusBanner } from '../components/MatlabStatusBanner';
-import { BloodSugarTrendChart } from '../charts/BloodSugarTrendChart';
 
 interface DashboardPageProps {
   readings: GlucoseReading[];
@@ -39,6 +40,19 @@ interface DashboardPageProps {
   onExportCsvForMatlab: () => void;
   onImportBatchJson: (file: File) => void;
   onLoadSyntheticSample: () => void;
+}
+
+function getStatusBarColor(status: TargetStatus): string {
+  switch (status) {
+    case 'within':
+      return '#0F766E';
+    case 'above':
+      return '#D97706';
+    case 'below':
+      return '#DC2626';
+    default:
+      return '#94A3B8';
+  }
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
@@ -69,12 +83,80 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const matlabResult = analysis?.result ?? null;
   const stats = matlabResult?.descriptive_stats;
+  const stats7d = matlabResult?.multi_window_stats?.days_7 ?? stats;
   const tir = matlabResult?.time_in_range;
   const trend = matlabResult?.linear_trend;
+  const ctxSummary = matlabResult?.context_summary;
+
+  const cvPct =
+    stats?.mean && stats?.std_dev && stats.mean > 0
+      ? (stats.std_dev / stats.mean) * 100
+      : null;
+
+  const mealDelta =
+    ctxSummary?.after_meal?.mean !== null &&
+    ctxSummary?.after_meal?.mean !== undefined &&
+    ctxSummary?.before_meal?.mean !== null &&
+    ctxSummary?.before_meal?.mean !== undefined
+      ? ctxSummary.after_meal.mean - ctxSummary.before_meal.mean
+      : null;
 
   const patternMessage = trend
     ? t.trends[trend.classification] || trend.summary_message
     : null;
+
+  // Build 7-day sparkline points sorted chronologically
+  const sparkline = useMemo(() => {
+    if (readings.length === 0) return null;
+    const latestTs = readings[0].timestamp;
+    const sevenDaysAgo = latestTs - 7 * 86400;
+    const recent = readings
+      .filter((r) => r.timestamp >= sevenDaysAgo)
+      .slice()
+      .sort((a, b) => a.timestamp - b.timestamp);
+    const pts = recent.length >= 2 ? recent : readings.slice(0, 7).reverse();
+    if (pts.length === 0) return null;
+
+    const lowTargetMgdl = settings.targetLowMgdl ?? 70;
+    const highTargetMgdl = settings.targetHighMgdl ?? 180;
+    const values = pts.map((p) => p.glucose_mgdl);
+    const minVal = Math.min(...values, lowTargetMgdl) - 10;
+    const maxVal = Math.max(...values, highTargetMgdl) + 10;
+    const span = Math.max(maxVal - minVal, 20);
+
+    const width = 320;
+    const height = 88;
+    const padX = 8;
+    const padY = 8;
+    const innerW = width - padX * 2;
+    const innerH = height - padY * 2;
+
+    const toY = (v: number) => padY + innerH - ((v - minVal) / span) * innerH;
+    const toX = (idx: number) =>
+      pts.length === 1 ? padX + innerW / 2 : padX + (idx / (pts.length - 1)) * innerW;
+
+    const coords = pts.map((p, i) => ({
+      x: toX(i),
+      y: toY(p.glucose_mgdl),
+      val: p.glucose_mgdl,
+    }));
+
+    const pathD = coords
+      .map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+      .join(' ');
+
+    const zoneTop = toY(highTargetMgdl);
+    const zoneBottom = toY(lowTargetMgdl);
+
+    return {
+      width,
+      height,
+      coords,
+      pathD,
+      zoneTop,
+      zoneHeight: Math.max(zoneBottom - zoneTop, 4),
+    };
+  }, [readings, settings.targetHighMgdl, settings.targetLowMgdl]);
 
   const handleListen = () => {
     if (speaking) {
@@ -121,16 +203,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   // Empty state when no readings exist yet
   if (readings.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="w-full space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold text-[#292536] sm:text-3xl">{t.dashboard.title}</h1>
+          <h1 className="text-2xl font-bold text-[#0F172A] sm:text-3xl">{t.dashboard.title}</h1>
         </div>
 
         <div className="gs-card p-8 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F4F0FA] text-[#514568]">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F0FDFA] text-[#0F766E]">
             <PlusCircle className="h-8 w-8" />
           </div>
-          <h2 className="mt-4 text-xl font-bold text-[#292536]">{t.dashboard.noReadingsYet}</h2>
+          <h2 className="mt-4 text-xl font-bold text-[#0F172A]">{t.dashboard.noReadingsYet}</h2>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
@@ -154,181 +236,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     );
   }
 
-  // SIMPLE MODE DASHBOARD
-  if (settings.mode === 'simple') {
-    return (
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-[#292536] sm:text-3xl">
-              {settings.displayName
-                ? `${settings.language === 'kn' ? 'ನಮಸ್ಕಾರ' : 'Hello'}, ${settings.displayName}`
-                : t.dashboard.title}
-            </h1>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('add')}
-            className="gs-btn-primary inline-flex items-center gap-2.5 px-6 py-4 text-lg shadow-soft"
-          >
-            <PlusCircle className="h-6 w-6" />
-            <span>{t.dashboard.addReading}</span>
-          </button>
-        </div>
-
-        {/* Hero Latest Reading Card */}
-        {latestReading && (
-          <div className="gs-card border-[#DCD0EA] bg-white p-6 sm:p-9">
-            <div className="text-sm font-bold uppercase tracking-wider text-[#817C89]">
-              {t.dashboard.latestReading}
-            </div>
-
-            <div className="mt-4 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-              <div>
-                <div className="flex items-baseline gap-3">
-                  <span className="text-6xl font-bold tracking-tight text-[#292536] sm:text-7xl">
-                    {formatGlucoseValue(latestReading.glucose_mgdl, settings.unit)}
-                  </span>
-                  <span className="text-2xl font-semibold text-[#514568]">{settings.unit}</span>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center gap-4 text-base text-[#817C89]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-4 w-4 text-[#514568]" />
-                    {latestReading.date}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock className="h-4 w-4 text-[#514568]" />
-                    {latestReading.time}
-                  </span>
-                  <span className="rounded-full bg-[#F4F0FA] px-3 py-1 text-sm font-semibold text-[#514568]">
-                    {t.contexts[latestReading.context]}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-start gap-4 md:items-end">
-                <StatusBadge status={latestStatus} label={t.status[latestStatus]} size="lg" />
-
-                {settings.voiceEnabled && (
-                  <button
-                    type="button"
-                    onClick={handleListen}
-                    className={`inline-flex items-center gap-3 rounded-2xl px-6 py-4 text-lg font-bold transition ${
-                      speaking
-                        ? 'bg-[#F2DCE2] text-[#292536] border border-[#DCD0EA]'
-                        : 'bg-[#514568] text-white hover:bg-[#433858]'
-                    }`}
-                  >
-                    {speaking ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
-                    <span>{speaking ? t.dashboard.stopListenBtn : t.dashboard.listenBtn}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {voiceNote && (
-              <p className="mt-3 text-xs text-[#817C89]">{voiceNote}</p>
-            )}
-          </div>
-        )}
-
-        {/* Simple Pattern Summary (strictly from MATLAB) */}
-        {patternMessage ? (
-          <div className="gs-card flex items-center gap-4 bg-[#F4F0FA]/70 p-5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#514568]">
-              <Sparkles className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wide text-[#817C89]">
-                {t.dashboard.patternSummary}
-              </div>
-              <p className="mt-0.5 text-lg font-semibold text-[#292536]">{patternMessage}</p>
-            </div>
-          </div>
-        ) : (
-          <MatlabStatusBanner
-            language={settings.language}
-            settings={settings}
-            periodDays={periodDays}
-            readingsCount={readings.length}
-            analysis={analysis}
-            matlabError={matlabError}
-            importError={importError}
-            healthStatus={healthStatus}
-            loading={loadingAnalysis}
-            onRunLiveMatlab={onRunMatlab}
-            onExportCsvForMatlab={onExportCsvForMatlab}
-            onImportBatchJson={onImportBatchJson}
-            compact
-          />
-        )}
-
-        {/* Simple Recent History Cards */}
-        <div className="gs-card p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-[#292536]">{t.nav.readings}</h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('readings')}
-              className="text-sm font-semibold text-[#514568] underline underline-offset-2"
-            >
-              {settings.language === 'kn' ? 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ' : 'View all'}
-            </button>
-          </div>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {readings.slice(0, 4).map((r) => {
-              const st = getTargetStatusForValue(
-                r.glucose_mgdl,
-                settings.targetLowMgdl,
-                settings.targetHighMgdl
-              );
-              return (
-                <div
-                  key={r.id}
-                  className="flex items-center justify-between rounded-2xl border border-[#E6DFF0] bg-[#FFFCF8] p-4"
-                >
-                  <div>
-                    <div className="text-2xl font-bold text-[#292536]">
-                      {formatGlucoseValue(r.glucose_mgdl, settings.unit)}{' '}
-                      <span className="text-sm font-medium text-[#817C89]">{settings.unit}</span>
-                    </div>
-                    <div className="mt-1 text-sm text-[#817C89]">
-                      {r.date} · {r.time}
-                    </div>
-                    <div className="mt-1 text-xs font-semibold text-[#514568]">
-                      {t.contexts[r.context]}
-                    </div>
-                  </div>
-                  <StatusBadge status={st} label={st === 'within' ? 'OK' : st === 'above' ? 'High' : st === 'below' ? 'Low' : '—'} />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // DETAILED MODE DASHBOARD
-  const targetLowDisplay =
-    matlabResult?.time_in_range?.low_target ??
-    (settings.targetLowMgdl !== null
-      ? Number(formatGlucoseValue(settings.targetLowMgdl, settings.unit))
-      : null);
-  const targetHighDisplay =
-    matlabResult?.time_in_range?.high_target ??
-    (settings.targetHighMgdl !== null
-      ? Number(formatGlucoseValue(settings.targetHighMgdl, settings.unit))
-      : null);
+  const recentThree = readings.slice(0, 3);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="w-full space-y-5">
+      {/* Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#292536] sm:text-3xl">{t.dashboard.title}</h1>
-          {settings.displayName && (
-            <p className="mt-0.5 text-sm text-[#817C89]">
+          <h1 className="text-2xl font-bold text-[#0F172A] sm:text-3xl">
+            {settings.displayName
+              ? settings.mode === 'simple'
+                ? `${settings.language === 'kn' ? 'ನಮಸ್ಕಾರ' : 'Hello'}, ${settings.displayName}`
+                : t.dashboard.title
+              : t.dashboard.title}
+          </h1>
+          {settings.displayName && settings.mode === 'detailed' && (
+            <p className="mt-0.5 text-sm text-[#64748B]">
               {settings.displayName} · {settings.unit}
             </p>
           )}
@@ -336,113 +259,329 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('add')}
-          className="gs-btn-primary inline-flex items-center gap-2 px-5 py-3 text-sm"
+          className="gs-btn-primary inline-flex items-center gap-2 px-5 py-3 text-sm sm:text-base shadow-soft"
         >
-          <PlusCircle className="h-4 w-4" />
+          <PlusCircle className="h-5 w-5" />
           <span>{t.dashboard.addReading}</span>
         </button>
       </div>
 
-      {/* Honest MATLAB Online / Engine Status Banner */}
-      <MatlabStatusBanner
-        language={settings.language}
-        settings={settings}
-        periodDays={periodDays}
-        readingsCount={readings.length}
-        analysis={analysis}
-        matlabError={matlabError}
-        importError={importError}
-        healthStatus={healthStatus}
-        loading={loadingAnalysis}
-        onRunLiveMatlab={onRunMatlab}
-        onExportCsvForMatlab={onExportCsvForMatlab}
-        onImportBatchJson={onImportBatchJson}
-      />
+      {/* Show error/offline banner only if analysis failed */}
+      {(matlabError || importError) && (
+        <MatlabStatusBanner
+          language={settings.language}
+          settings={settings}
+          periodDays={periodDays}
+          readingsCount={readings.length}
+          analysis={analysis}
+          matlabError={matlabError}
+          importError={importError}
+          healthStatus={healthStatus}
+          loading={loadingAnalysis}
+          onRunLiveMatlab={onRunMatlab}
+          onExportCsvForMatlab={onExportCsvForMatlab}
+          onImportBatchJson={onImportBatchJson}
+          compact
+        />
+      )}
 
-      {/* Latest Reading + MATLAB Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="gs-card border-[#DCD0EA] p-5 sm:col-span-2 lg:col-span-1">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[#817C89]">
-            {t.dashboard.latestReading}
-          </div>
-          {latestReading ? (
-            <>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-4xl font-bold text-[#292536]">
-                  {formatGlucoseValue(latestReading.glucose_mgdl, settings.unit)}
-                </span>
-                <span className="text-sm font-semibold text-[#514568]">{settings.unit}</span>
+      {/* Asymmetric 2-Column Hero Row (7 cols / 5 cols on desktop) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left Card (7 cols): Latest Reading with 4px left status indicator bar */}
+        {latestReading && (
+          <div className="gs-card relative flex flex-col justify-between overflow-hidden p-5 pl-7 sm:p-6 sm:pl-8 lg:col-span-7">
+            <div
+              className="absolute inset-y-0 left-0 w-1.5"
+              style={{ backgroundColor: getStatusBarColor(latestStatus) }}
+              aria-hidden="true"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                {t.dashboard.latestReading}
+              </span>
+              <StatusBadge
+                status={latestStatus}
+                label={t.status[latestStatus]}
+                size={settings.mode === 'simple' ? 'lg' : 'sm'}
+              />
+            </div>
+
+            <div className="mt-4 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-2.5 tabular-nums">
+                  <span className="text-5xl font-bold tracking-tight text-[#0F172A] sm:text-6xl">
+                    {formatGlucoseValue(latestReading.glucose_mgdl, settings.unit)}
+                  </span>
+                  <span className="text-xl font-semibold text-[#0F766E]">{settings.unit}</span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-[#64748B] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4 shrink-0 text-[#0F766E]" />
+                    {latestReading.date}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="h-4 w-4 shrink-0 text-[#0F766E]" />
+                    {latestReading.time}
+                  </span>
+                  <span className="rounded-full bg-[#F0FDFA] px-3 py-0.5 text-xs font-semibold text-[#0F766E]">
+                    {t.contexts[latestReading.context]}
+                  </span>
+                </div>
               </div>
-              <div className="mt-2 text-xs text-[#817C89]">
-                {latestReading.date} at {latestReading.time} · {t.contexts[latestReading.context]}
-              </div>
-              <div className="mt-3">
-                <StatusBadge status={latestStatus} label={t.status[latestStatus]} />
-              </div>
-            </>
-          ) : null}
-        </div>
 
-        {/* Backend-computed summary metrics */}
-        <div className="gs-card p-5">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[#817C89]">
-            {t.dashboard.averageGlucose} ({matlabResult?.engine || 'Python'})
-          </div>
-          <div className="mt-2 text-3xl font-bold text-[#292536]">
-            {stats ? `${formatAnalysisNumber(stats.mean, settings.unit)} ${settings.unit}` : '—'}
-          </div>
-          <p className="mt-2 text-xs text-[#817C89]">
-            {stats
-              ? `${t.dashboard.highestReading}: ${formatAnalysisNumber(stats.max, settings.unit)} · ${t.dashboard.lowestReading}: ${formatAnalysisNumber(stats.min, settings.unit)}`
-              : loadingAnalysis
-                ? 'Calculating analysis...'
-                : 'Awaiting analysis'}
-          </p>
-        </div>
-
-        <div className="gs-card p-5">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[#817C89]">
-            {t.dashboard.inTargetPct} ({matlabResult?.engine || 'Python'})
-          </div>
-          <div className="mt-2 text-3xl font-bold text-[#292536]">
-            {tir && tir.status === 'ok' && tir.within_pct !== null
-              ? `${tir.within_pct.toFixed(1)}%`
-              : '—'}
-          </div>
-          <p className="mt-2 text-xs text-[#817C89]">
-            {t.dashboard.totalReadings}: {stats ? stats.count : readings.length}
-          </p>
-        </div>
-      </div>
-
-      {/* MATLAB Pattern Summary & Trend Chart */}
-      {matlabResult && (
-        <div className="gs-card p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-bold text-[#292536]">{t.dashboard.weeklyTrend}</h2>
-              {patternMessage && (
-                <p className="mt-0.5 text-sm font-medium text-[#514568]">{patternMessage}</p>
+              {settings.voiceEnabled && (
+                <button
+                  type="button"
+                  onClick={handleListen}
+                  className={`inline-flex shrink-0 items-center gap-2.5 rounded-xl px-5 py-3 text-sm font-bold transition sm:text-base ${
+                    speaking
+                      ? 'border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]'
+                      : 'bg-[#0F766E] text-white hover:bg-[#115E59]'
+                  }`}
+                >
+                  {speaking ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+                  <span>{speaking ? t.dashboard.stopListenBtn : t.dashboard.listenBtn}</span>
+                </button>
               )}
+            </div>
+
+            {voiceNote && <p className="mt-2.5 text-xs text-[#64748B]">{voiceNote}</p>}
+          </div>
+        )}
+
+        {/* Right Card (5 cols): 7-Day Trend Snapshot */}
+        <div className="gs-card flex flex-col justify-between p-5 sm:p-6 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-[#0F766E]" />
+              <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                {settings.language === 'kn' ? '೭ ದಿನಗಳ ಪ್ರವೃತ್ತಿ ನೋಟ' : '7-Day Trend Snapshot'}
+              </span>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('analysis')}
-              className="gs-btn-secondary px-3.5 py-2 text-xs"
+              className="text-xs font-semibold text-[#0F766E] hover:text-[#115E59]"
             >
-              {t.nav.analysis}
+              {t.nav.analysis} →
             </button>
           </div>
-          <BloodSugarTrendChart
-            series={matlabResult.series}
-            lowTarget={targetLowDisplay}
-            highTarget={targetHighDisplay}
-            unit={matlabResult.unit}
-            language={settings.language}
-            compact
-          />
+
+          {/* Compact 7-Day Sparkline SVG */}
+          <div className="my-3 rounded-xl bg-[#F8FAFC] px-2 py-1.5">
+            {sparkline ? (
+              <svg
+                viewBox={`0 0 ${sparkline.width} ${sparkline.height}`}
+                className="h-20 w-full overflow-visible"
+                role="img"
+                aria-label="7-day glucose trend sparkline"
+              >
+                <rect
+                  x={0}
+                  y={sparkline.zoneTop}
+                  width={sparkline.width}
+                  height={sparkline.zoneHeight}
+                  fill="#F0FDFA"
+                  rx={4}
+                />
+                <path
+                  d={sparkline.pathD}
+                  fill="none"
+                  stroke="#0F766E"
+                  strokeWidth={2.25}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {sparkline.coords.map((c, i) => (
+                  <circle
+                    key={i}
+                    cx={c.x}
+                    cy={c.y}
+                    r={i === sparkline.coords.length - 1 ? 4 : 2.5}
+                    fill={i === sparkline.coords.length - 1 ? '#0F766E' : '#FFFFFF'}
+                    stroke="#0F766E"
+                    strokeWidth={1.75}
+                  />
+                ))}
+              </svg>
+            ) : (
+              <div className="flex h-20 items-center justify-center text-xs text-[#64748B]">
+                Add more readings to see 7-day trend
+              </div>
+            )}
+          </div>
+
+          {/* 3 Borderless KPI Sub-Tiles */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl bg-[#F8FAFC] p-3">
+              <div className="text-[11px] font-medium text-[#64748B]">7-Day Avg</div>
+              <div className="mt-1 text-base font-bold text-[#0F172A] tabular-nums">
+                {stats7d?.mean !== null && stats7d?.mean !== undefined
+                  ? `${formatAnalysisNumber(stats7d.mean, settings.unit)}`
+                  : '—'}
+                {stats7d?.mean !== null && stats7d?.mean !== undefined && (
+                  <span className="ml-1 text-[11px] font-normal text-[#64748B]">{settings.unit}</span>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#F0FDFA] p-3">
+              <div className="text-[11px] font-medium text-[#0F766E]">In Target %</div>
+              <div className="mt-1 text-base font-bold text-[#0F766E] tabular-nums">
+                {tir && tir.status === 'ok' && tir.within_pct !== null
+                  ? `${tir.within_pct.toFixed(0)}%`
+                  : '—'}
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#F8FAFC] p-3">
+              <div className="text-[11px] font-medium text-[#64748B]">Stability / CV%</div>
+              <div className="mt-1 text-base font-bold text-[#0F172A] tabular-nums">
+                {cvPct !== null ? `${cvPct.toFixed(1)}%` : '—'}
+              </div>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
+
+      {/* Middle Insight Banner */}
+      <div className="gs-card bg-gradient-to-r from-[#F0FDFA]/80 via-white to-white p-4 sm:p-5">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CCFBF1]/70 text-[#0F766E]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold uppercase tracking-wide text-[#0F766E]">
+                {t.dashboard.patternSummary}
+              </div>
+              {settings.mode === 'simple' ? (
+                <p className="mt-0.5 text-sm font-semibold text-[#0F172A] sm:text-base">
+                  {patternMessage ||
+                    (loadingAnalysis
+                      ? 'Analyzing recent glucose pattern...'
+                      : 'Add readings to generate pattern summary.')}
+                </p>
+              ) : (
+                <p className="mt-0.5 text-sm font-medium text-[#0F172A] tabular-nums">
+                  {trend && trend.status === 'ok' && trend.slope !== null ? (
+                    <>
+                      <span className="font-semibold text-[#0F766E]">{trend.classification}</span>
+                      {' · '}
+                      Slope: <strong>{trend.slope > 0 ? '+' : ''}{trend.slope.toFixed(2)}</strong> {trend.slope_unit}
+                      {cvPct !== null && (
+                        <>
+                          {' · '}
+                          CV%: <strong>{cvPct.toFixed(1)}%</strong> ({cvPct < 36 ? 'Stable' : 'Variable'})
+                        </>
+                      )}
+                      {mealDelta !== null && (
+                        <>
+                          {' · '}
+                          Meal Δ: <strong>{mealDelta > 0 ? '+' : ''}{formatAnalysisNumber(mealDelta, settings.unit)}</strong> {settings.unit}
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    patternMessage || 'Awaiting sufficient data for detailed pattern analysis.'
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* 3 Compact Average Pills */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0 tabular-nums">
+            {[
+              {
+                label: settings.language === 'kn' ? 'ಖಾಲಿ ಹೊಟ್ಟೆ' : 'Fasting',
+                val: ctxSummary?.fasting?.status === 'ok' ? ctxSummary.fasting.mean : null,
+              },
+              {
+                label: settings.language === 'kn' ? 'ಊಟಕ್ಕೆ ಮುನ್ನ' : 'Pre-Meal',
+                val: ctxSummary?.before_meal?.status === 'ok' ? ctxSummary.before_meal.mean : null,
+              },
+              {
+                label: settings.language === 'kn' ? 'ಊಟದ ನಂತರ' : 'Post-Meal',
+                val: ctxSummary?.after_meal?.status === 'ok' ? ctxSummary.after_meal.mean : null,
+              },
+            ].map((pill) => (
+              <div
+                key={pill.label}
+                className="rounded-xl bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#64748B]"
+              >
+                <span>{pill.label}: </span>
+                <strong className="text-[#0F172A]">
+                  {pill.val !== null && pill.val !== undefined
+                    ? `${formatAnalysisNumber(pill.val, settings.unit)} ${settings.unit}`
+                    : '—'}
+                </strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Recent Readings Section (3 most recent readings) */}
+      <div className="gs-card p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-[#0F172A] sm:text-xl">{t.nav.readings}</h2>
+          <button
+            type="button"
+            onClick={() => onNavigate('readings')}
+            className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F766E] hover:text-[#115E59] tabular-nums"
+          >
+            <span>
+              {settings.language === 'kn'
+                ? `ಎಲ್ಲವನ್ನೂ ನೋಡಿ (${readings.length})`
+                : `View all (${readings.length})`}
+            </span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {recentThree.map((r) => {
+            const st = getTargetStatusForValue(
+              r.glucose_mgdl,
+              settings.targetLowMgdl,
+              settings.targetHighMgdl
+            );
+            return (
+              <div
+                key={r.id}
+                className="relative flex h-full items-center justify-between gap-3 overflow-hidden rounded-2xl bg-[#F8FAFC] p-4 pl-5"
+              >
+                <div
+                  className="absolute inset-y-0 left-0 w-1.5"
+                  style={{ backgroundColor: getStatusBarColor(st) }}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <div className="text-2xl font-bold text-[#0F172A] tabular-nums">
+                    {formatGlucoseValue(r.glucose_mgdl, settings.unit)}{' '}
+                    <span className="text-sm font-medium text-[#64748B]">{settings.unit}</span>
+                  </div>
+                  <div className="mt-1 truncate text-xs text-[#64748B] tabular-nums">
+                    {r.date} · {r.time}
+                  </div>
+                  <div className="mt-1 truncate text-xs font-semibold text-[#0F766E]">
+                    {t.contexts[r.context]}
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <StatusBadge
+                    status={st}
+                    label={st === 'within' ? 'OK' : st === 'above' ? 'High' : st === 'below' ? 'Low' : '—'}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };

@@ -1,14 +1,4 @@
 import React from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  LabelList,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { GlucoseUnit, Language, MatlabContextSummary } from '../types/glucosakhi';
 import { formatAnalysisNumber } from '../services/storage';
 
@@ -23,101 +13,102 @@ export const MealContextComparison: React.FC<MealContextComparisonProps> = ({
   unit,
   language,
 }) => {
-  const cards = [
+  const rows = [
     {
       key: 'fasting',
       title: language === 'kn' ? 'ಖಾಲಿ ಹೊಟ್ಟೆಯಲ್ಲಿ' : 'Fasting',
       data: contextSummary.fasting,
+      barColor: '#0F766E',
+      bgFill: 'bg-[#F0FDFA]',
     },
     {
       key: 'before_meal',
       title: language === 'kn' ? 'ಊಟಕ್ಕೆ ಮೊದಲು' : 'Before Meal',
       data: contextSummary.before_meal,
+      barColor: '#0D9488',
+      bgFill: 'bg-[#F8FAFC]',
     },
     {
       key: 'after_meal',
       title: language === 'kn' ? 'ಊಟದ ನಂತರ' : 'After Meal',
       data: contextSummary.after_meal,
+      barColor: '#D97706',
+      bgFill: 'bg-[#F8FAFC]',
     },
   ];
 
-  const readyCategories = cards.filter((c) => c.data.status === 'ok' && c.data.mean !== null);
-  const canCompare = readyCategories.length >= 2;
+  const validMeans = rows
+    .filter((r) => r.data.status === 'ok' && r.data.mean !== null)
+    .map((r) => r.data.mean as number);
+  const maxMean = validMeans.length > 0 ? Math.max(...validMeans, unit === 'mmol/L' ? 12 : 220) : 220;
 
-  const chartData = readyCategories.map((c) => ({
-    name: c.title,
-    average: Number(formatAnalysisNumber(c.data.mean, unit, unit === 'mmol/L' ? 1 : 0)),
-  }));
+  const afterMean = contextSummary.after_meal.status === 'ok' ? contextSummary.after_meal.mean : null;
+  const baselineMean =
+    contextSummary.before_meal.status === 'ok' && contextSummary.before_meal.mean !== null
+      ? contextSummary.before_meal.mean
+      : contextSummary.fasting.status === 'ok'
+        ? contextSummary.fasting.mean
+        : null;
+  const spikeDelta =
+    afterMean !== null && baselineMean !== null ? afterMean - baselineMean : null;
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {cards.map((card) => {
-          const isOk = card.data.status === 'ok' && card.data.mean !== null;
+      {spikeDelta !== null && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F0FDFA] px-4 py-2.5">
+          <span className="text-xs font-semibold text-[#0F766E]">
+            {language === 'kn' ? 'ಊಟದ ನಂತರದ ಏರಿಕೆ (Delta)' : 'Post-Meal Spike Delta'}
+          </span>
+          <span className="rounded-full bg-white px-3 py-0.5 text-xs font-bold text-[#0F766E] tabular-nums shadow-soft">
+            {spikeDelta > 0 ? '+' : ''}
+            {formatAnalysisNumber(spikeDelta, unit)} {unit}
+          </span>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {rows.map((row) => {
+          const isOk = row.data.status === 'ok' && row.data.mean !== null;
+          const pct = isOk ? Math.min(100, Math.max(8, ((row.data.mean as number) / maxMean) * 100)) : 0;
+
           return (
-            <div
-              key={card.key}
-              className="rounded-2xl border border-[#E6DFF0] bg-[#F4F0FA]/55 p-4"
-            >
-              <div className="text-xs font-semibold uppercase tracking-wide text-[#817C89]">
-                {card.title}
+            <div key={row.key} className={`rounded-2xl ${row.bgFill} p-4`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-bold text-[#0F172A]">{row.title}</div>
+                  <div className="text-xs text-[#64748B] tabular-nums">
+                    {isOk
+                      ? language === 'kn'
+                        ? `${row.data.count} ಅಳತೆಗಳು`
+                        : `${row.data.count} readings`
+                      : language === 'kn'
+                        ? `ಸಾಕಷ್ಟು ಡೇಟಾ ಇಲ್ಲ (${row.data.count}/3)`
+                        : `Insufficient data (${row.data.count}/3 required)`}
+                  </div>
+                </div>
+                <div className="text-xl font-bold text-[#0F172A] tabular-nums">
+                  {isOk ? `${formatAnalysisNumber(row.data.mean, unit)} ${unit}` : '—'}
+                </div>
               </div>
-              <div className="mt-2 text-2xl font-bold text-[#292536]">
-                {isOk ? `${formatAnalysisNumber(card.data.mean, unit)} ${unit}` : '—'}
-              </div>
-              <div className="mt-1 text-xs text-[#817C89]">
-                {isOk
-                  ? language === 'kn'
-                    ? `${card.data.count} ಅಳತೆಗಳು`
-                    : `${card.data.count} readings`
-                  : language === 'kn'
-                    ? `ಸಾಕಷ್ಟು ಡೇಟಾ ಇಲ್ಲ (${card.data.count}/3)`
-                    : `Insufficient data (${card.data.count}/3 required)`}
+
+              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: row.barColor,
+                  }}
+                />
               </div>
             </div>
           );
         })}
       </div>
 
-      {canCompare ? (
-        <div style={{ width: '100%', height: 210 }}>
-          <ResponsiveContainer>
-            <BarChart data={chartData} margin={{ top: 20, right: 12, left: -12, bottom: 4 }}>
-              <CartesianGrid stroke="#ECE5F4" strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="name"
-                tick={{ fill: '#817C89', fontSize: 12 }}
-                axisLine={{ stroke: '#DCD0EA' }}
-                tickLine={false}
-              />
-              <YAxis tick={{ fill: '#817C89', fontSize: 12 }} axisLine={false} tickLine={false} width={56} />
-              <Tooltip
-                formatter={(value: number) => [`${value} ${unit}`, language === 'kn' ? 'ಸರಾಸರಿ' : 'Average']}
-                contentStyle={{
-                  backgroundColor: '#FFFFFF',
-                  borderColor: '#DCD0EA',
-                  borderRadius: '12px',
-                  fontSize: '13px',
-                }}
-              />
-              <Bar dataKey="average" fill="#8D7BA8" radius={[8, 8, 0, 0]} maxBarSize={52}>
-                <LabelList dataKey="average" position="top" fill="#292536" fontSize={12} />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      ) : (
-        <div className="rounded-xl border border-dashed border-[#DCD0EA] bg-[#FFFCF8] px-4 py-3 text-xs text-[#817C89]">
-          {language === 'kn'
-            ? 'ಹೋಲಿಕೆ ಚಾರ್ಟ್ ತೋರಿಸಲು ಕನಿಷ್ಠ ಎರಡು ವಿಭಾಗಗಳಲ್ಲಿ ತಲಾ 3 ಅಥವಾ ಹೆಚ್ಚು ಅಳತೆಗಳು ಬೇಕಾಗುತ್ತವೆ.'
-            : 'Comparison chart is hidden until at least two meal contexts have 3 or more recorded readings each.'}
-        </div>
-      )}
-
-      <p className="text-sm text-[#817C89]">
+      <p className="text-sm text-[#64748B]">
         {language === 'kn'
           ? 'ಖಾಲಿ ಹೊಟ್ಟೆ, ಊಟಕ್ಕೆ ಮುಂಚಿನ ಮತ್ತು ಊಟದ ನಂತರದ ಅಳತೆಗಳ ನಡುವಿನ ವ್ಯತ್ಯಾಸವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಲೆಕ್ಕಹಾಕಲಾಗಿದೆ (ಕನಿಷ್ಠ 3 ಅಳತೆಗಳು ಅಗತ್ಯ).'
-          : 'Separate averages are calculated for fasting, pre-meal, and post-meal readings whenever at least 3 observations are available.'}
+          : 'Proportional averages for fasting, pre-meal, and post-meal readings whenever at least 3 observations are available.'}
       </p>
     </div>
   );

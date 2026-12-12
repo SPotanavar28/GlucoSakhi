@@ -80,23 +80,23 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFCF8] px-4 py-8 sm:px-8 sm:py-12">
-      <div className="mx-auto max-w-3xl space-y-6">
+    <div className="min-h-screen w-full bg-[#F8FAFC] px-4 py-6 sm:px-8 sm:py-10">
+      <div className="mx-auto w-full max-w-5xl space-y-6">
         {/* Hero Card */}
-        <div className="gs-card overflow-hidden border-[#DCD0EA] bg-white p-6 sm:p-10">
+        <div className="gs-card overflow-hidden bg-white p-6 sm:p-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Logo subtitle={t.brandDevanagari} />
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#F2DCE2]/70 px-3.5 py-1.5 text-xs font-semibold text-[#514568]">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#F0FDFA] px-3.5 py-1.5 text-xs font-semibold text-[#0F766E]">
               <HeartHandshake className="h-4 w-4" />
               <span>Personal Diabetes Companion</span>
             </div>
           </div>
 
-          <h1 className="mt-7 text-3xl font-bold tracking-tight text-[#292536] sm:text-4xl">
-            {t.brand} <span className="font-normal text-[#514568]">({t.brandDevanagari})</span>
+          <h1 className="mt-7 text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
+            {t.brand} <span className="font-normal text-[#0F766E]">({t.brandDevanagari})</span>
           </h1>
-          <p className="mt-2 text-lg font-medium text-[#514568]">{t.tagline}</p>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#817C89]">{t.intro}</p>
+          <p className="mt-2 text-lg font-medium text-[#0F766E]">{t.tagline}</p>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#64748B]">{t.intro}</p>
 
           <form onSubmit={handleStart} className="mt-8 space-y-7">
             {/* Language Selection */}
@@ -115,12 +115,12 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                       onClick={() => handleLanguage(lang)}
                       className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 text-left font-semibold transition ${
                         selected
-                          ? 'border-[#514568] bg-[#F4F0FA] text-[#514568]'
-                          : 'border-[#E6DFF0] bg-white text-[#292536] hover:bg-[#F4F0FA]/40'
+                          ? 'border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]'
+                          : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC]'
                       }`}
                     >
                       <span>{lang === 'en' ? 'English' : 'ಕನ್ನಡ (Kannada)'}</span>
-                      {selected && <Check className="h-4 w-4 text-[#514568]" />}
+                      {selected && <Check className="h-4 w-4 text-[#0F766E]" />}
                     </button>
                   );
                 })}
@@ -147,13 +147,13 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                       onClick={() => handleMode(item.id)}
                       className={`rounded-2xl border p-4 text-left transition ${
                         selected
-                          ? 'border-[#514568] bg-[#F4F0FA]'
-                          : 'border-[#E6DFF0] bg-white hover:bg-[#F4F0FA]/40'
+                          ? 'border-[#0F766E] bg-[#F0FDFA]'
+                          : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-[#292536]">{item.title}</span>
-                        {selected && <Check className="h-4 w-4 text-[#514568]" />}
+                        <span className="font-bold text-[#0F172A]">{item.title}</span>
+                        {selected && <Check className="h-4 w-4 text-[#0F766E]" />}
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-[#817C89]">{item.desc}</p>
                     </button>

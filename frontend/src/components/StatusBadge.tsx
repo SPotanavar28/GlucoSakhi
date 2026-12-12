@@ -24,33 +24,33 @@ export function getTargetStatusForValue(
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label, size = 'sm' }) => {
   const styles: Record<TargetStatus, { bg: string; text: string; border: string; Icon: React.ElementType }> = {
     within: {
-      bg: 'bg-[#EAF4F6]',
-      text: 'text-[#2E7D8C]',
-      border: 'border-[#BFE0E6]',
+      bg: 'bg-[#F0FDFA]',
+      text: 'text-[#0F766E]',
+      border: 'border-[#99F6E4]',
       Icon: CheckCircle2,
     },
     above: {
-      bg: 'bg-[#FDF4E6]',
-      text: 'text-[#A6651A]',
-      border: 'border-[#F0D5AC]',
+      bg: 'bg-[#FFFBEB]',
+      text: 'text-[#B45309]',
+      border: 'border-[#FDE68A]',
       Icon: ArrowUpCircle,
     },
     below: {
-      bg: 'bg-[#FCEEEE]',
-      text: 'text-[#B54949]',
-      border: 'border-[#F2C6C6]',
+      bg: 'bg-[#FEF2F2]',
+      text: 'text-[#DC2626]',
+      border: 'border-[#FECACA]',
       Icon: ArrowDownCircle,
     },
     unconfigured: {
-      bg: 'bg-[#F4F0FA]',
-      text: 'text-[#514568]',
-      border: 'border-[#DCD0EA]',
+      bg: 'bg-[#F8FAFC]',
+      text: 'text-[#475569]',
+      border: 'border-[#E2E8F0]',
       Icon: HelpCircle,
     },
     empty: {
-      bg: 'bg-[#F4F0FA]',
-      text: 'text-[#817C89]',
-      border: 'border-[#E6DFF0]',
+      bg: 'bg-[#F8FAFC]',
+      text: 'text-[#64748B]',
+      border: 'border-[#E2E8F0]',
       Icon: HelpCircle,
     },
   };

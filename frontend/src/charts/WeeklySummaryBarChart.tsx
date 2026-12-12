@@ -25,7 +25,7 @@ export const WeeklySummaryBarChart: React.FC<WeeklySummaryBarChartProps> = ({
 }) => {
   if (!dailySummary || dailySummary.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#E6DFF0] bg-[#F4F0FA]/50 p-6 text-center text-sm text-[#817C89]">
+      <div className="rounded-2xl bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
         {language === 'kn'
           ? 'ದೈನಂದಿನ ಸರಾಸರಿ ತೋರಿಸಲು ಇನ್ನೂ ಅಳತೆಗಳಿಲ್ಲ.'
           : 'No daily averages available for this period yet.'}
@@ -44,15 +44,15 @@ export const WeeklySummaryBarChart: React.FC<WeeklySummaryBarChartProps> = ({
       <div style={{ width: '100%', height: 260 }}>
         <ResponsiveContainer>
           <BarChart data={data} margin={{ top: 22, right: 12, left: -12, bottom: 4 }}>
-            <CartesianGrid stroke="#ECE5F4" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="day"
-              tick={{ fill: '#817C89', fontSize: 12 }}
-              axisLine={{ stroke: '#DCD0EA' }}
+              tick={{ fill: '#64748B', fontSize: 12 }}
+              axisLine={{ stroke: '#E2E8F0' }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: '#817C89', fontSize: 12 }}
+              tick={{ fill: '#64748B', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               width={56}
@@ -61,18 +61,18 @@ export const WeeklySummaryBarChart: React.FC<WeeklySummaryBarChartProps> = ({
               formatter={(value: number) => [`${value} ${unit}`, language === 'kn' ? 'ಸರಾಸರಿ' : 'Daily average']}
               contentStyle={{
                 backgroundColor: '#FFFFFF',
-                borderColor: '#DCD0EA',
+                borderColor: '#E2E8F0',
                 borderRadius: '12px',
                 fontSize: '13px',
               }}
             />
-            <Bar dataKey="average" fill="#514568" radius={[8, 8, 0, 0]} maxBarSize={44}>
-              <LabelList dataKey="average" position="top" fill="#292536" fontSize={12} />
+            <Bar dataKey="average" fill="#0F766E" radius={[8, 8, 0, 0]} maxBarSize={44}>
+              <LabelList dataKey="average" position="top" fill="#0F172A" fontSize={12} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-3 text-sm text-[#817C89]">
+      <p className="mt-3 text-sm text-[#64748B]">
         {language === 'kn'
           ? 'ಪ್ರತಿ ಬಾರ್ ಆ ದಿನದ ನಿಮ್ಮ ಸರಾಸರಿ ಸಕ್ಕರೆ ಮಟ್ಟವನ್ನು ತೋರಿಸುತ್ತದೆ.'
           : 'Each bar shows your average blood glucose for that day across the recent active days.'}

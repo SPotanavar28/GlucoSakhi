@@ -126,7 +126,7 @@ export interface Translations {
 export const TRANSLATIONS: Record<Language, Translations> = {
   en: {
     brand: 'GlucoSakhi',
-    brandDevanagari: 'ग्लाइको सखी',
+    brandDevanagari: 'ಗ್ಲುಕೋಸಖಿ',
     tagline: 'A Little Care, A Better Understanding.',
     intro:
       'A calm, friendly companion to record your blood glucose readings, follow simple patterns, and view clear analytical trends.',
@@ -258,7 +258,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
   },
   kn: {
     brand: 'ಗ್ಲುಕೋಸಖಿ',
-    brandDevanagari: 'GlucoSakhi · ಗ್ಲೈಕೋ ಸಖಿ',
+    brandDevanagari: 'ಗ್ಲುಕೋಸಖಿ',
     tagline: 'ಒಂದು ಚಿಕ್ಕ ಕಾಳಜಿ, ಉತ್ತಮ ತಿಳುವಳಿಕೆ.',
     intro:
       'ನಿಮ್ಮ ರಕ್ತದ ಸಕ್ಕರೆ ಅಳತೆಗಳನ್ನು ದಾಖಲಿಸಲು, ಸರಳ ಮಾದರಿಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ಮತ್ತು MATLAB ವಿಶ್ಲೇಷಣೆಯನ್ನು ನೋಡಲು ಸ್ನೇಹಪರ ಸಂಗಾತಿ.',

@@ -31,6 +31,7 @@ import {
   syncReadingUpdate,
 } from './services/api';
 import { Layout } from './components/Layout';
+import { SplashScreen } from './components/SplashScreen';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AddReadingPage } from './pages/AddReadingPage';
@@ -273,24 +274,23 @@ export function App() {
     setCurrentPage('welcome');
   };
 
-  if (currentPage === 'welcome') {
-    return (
-      <OnboardingPage
-        settings={settings}
-        t={t}
-        onUpdateSettings={updateSettings}
-        onComplete={() => {
-          setCurrentPage('dashboard');
-          if (readings.length > 0) {
-            void executeMatlab(readings, periodDays, settings);
-          }
-        }}
-      />
-    );
-  }
-
   return (
-    <Layout
+    <>
+      <SplashScreen />
+      {currentPage === 'welcome' ? (
+        <OnboardingPage
+          settings={settings}
+          t={t}
+          onUpdateSettings={updateSettings}
+          onComplete={() => {
+            setCurrentPage('dashboard');
+            if (readings.length > 0) {
+              void executeMatlab(readings, periodDays, settings);
+            }
+          }}
+        />
+      ) : (
+        <Layout
       currentPage={currentPage}
       onNavigate={(page) => {
         if (page !== 'add') setEditingReading(null);
@@ -308,7 +308,7 @@ export function App() {
       t={t}
     >
       {bannerMessage && (
-        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#DCD0EA] bg-[#F4F0FA] px-4 py-3 text-xs font-medium text-[#514568]">
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#99F6E4] bg-[#F0FDFA] px-4 py-3 text-xs font-medium text-[#0F766E]">
           <span>{bannerMessage}</span>
           <button
             type="button"
@@ -371,6 +371,7 @@ export function App() {
 
       {currentPage === 'analysis' && (
         <MyAnalysisPage
+          readings={readings}
           settings={settings}
           t={t}
           periodDays={periodDays}
@@ -421,7 +422,9 @@ export function App() {
           onDeleteAllData={handleDeleteAllData}
         />
       )}
-    </Layout>
+        </Layout>
+      )}
+    </>
   );
 }
 

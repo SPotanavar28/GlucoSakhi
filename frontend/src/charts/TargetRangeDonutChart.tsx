@@ -10,7 +10,7 @@ interface TargetRangeDonutChartProps {
 export const TargetRangeDonutChart: React.FC<TargetRangeDonutChartProps> = ({ tir, language }) => {
   if (tir.status !== 'ok' || tir.total_observations === 0) {
     return (
-      <div className="rounded-2xl border border-[#E6DFF0] bg-[#F4F0FA]/50 p-6 text-center text-sm text-[#817C89]">
+      <div className="rounded-2xl bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
         {tir.status === 'target_not_configured'
           ? language === 'kn'
             ? 'ಶೇಕಡಾವಾರು ನೋಡಲು ದಯವಿಟ್ಟು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಗುರಿ ವ್ಯಾಪ್ತಿಯನ್ನು ನಮೂದಿಸಿ.'
@@ -27,19 +27,22 @@ export const TargetRangeDonutChart: React.FC<TargetRangeDonutChartProps> = ({ ti
       name: language === 'kn' ? 'ಗುರಿ ಒಳಗೆ' : 'Within target',
       value: tir.within_count,
       pct: tir.within_pct ?? 0,
-      color: '#2E7D8C',
+      color: '#0F766E',
+      tileBg: 'bg-[#F0FDFA]',
     },
     {
       name: language === 'kn' ? 'ಗುರಿಗಿಂತ ಹೆಚ್ಚು' : 'Above target',
       value: tir.above_count,
       pct: tir.above_pct ?? 0,
-      color: '#C27D2C',
+      color: '#D97706',
+      tileBg: 'bg-[#F8FAFC]',
     },
     {
       name: language === 'kn' ? 'ಗುರಿಗಿಂತ ಕಡಿಮೆ' : 'Below target',
       value: tir.below_count,
       pct: tir.below_pct ?? 0,
-      color: '#C95B5B',
+      color: '#DC2626',
+      tileBg: 'bg-[#F8FAFC]',
     },
   ];
 
@@ -69,7 +72,7 @@ export const TargetRangeDonutChart: React.FC<TargetRangeDonutChartProps> = ({ ti
               formatter={(value: number, name: string) => [`${value} readings`, name]}
               contentStyle={{
                 backgroundColor: '#FFFFFF',
-                borderColor: '#DCD0EA',
+                borderColor: '#E2E8F0',
                 borderRadius: '12px',
                 fontSize: '13px',
               }}
@@ -77,8 +80,8 @@ export const TargetRangeDonutChart: React.FC<TargetRangeDonutChartProps> = ({ ti
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-bold text-[#292536]">{mainPct}%</span>
-          <span className="text-xs font-medium text-[#817C89]">
+          <span className="text-3xl font-bold text-[#0F172A] tabular-nums">{mainPct}%</span>
+          <span className="text-xs font-medium text-[#64748B]">
             {language === 'kn' ? 'ಗುರಿ ಒಳಗೆ' : 'Within target'}
           </span>
         </div>
@@ -86,19 +89,19 @@ export const TargetRangeDonutChart: React.FC<TargetRangeDonutChartProps> = ({ ti
 
       <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
         {data.map((d) => (
-          <div key={d.name} className="rounded-xl bg-[#F4F0FA]/60 px-2 py-2">
-            <div className="flex items-center justify-center gap-1.5 font-semibold text-[#292536]">
+          <div key={d.name} className={`rounded-xl ${d.tileBg} px-2 py-2.5`}>
+            <div className="flex items-center justify-center gap-1.5 font-semibold text-[#0F172A] tabular-nums">
               <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} />
               {d.pct.toFixed(0)}%
             </div>
-            <div className="mt-0.5 text-[#817C89]">
+            <div className="mt-0.5 text-[#64748B] tabular-nums">
               {d.name} ({d.value})
             </div>
           </div>
         ))}
       </div>
 
-      <p className="mt-3 text-sm text-[#817C89]">
+      <p className="mt-3 text-sm text-[#64748B] tabular-nums">
         {language === 'kn'
           ? `ದಾಖಲಾದ ${tir.total_observations} ಅಳತೆಗಳಲ್ಲಿ ${tir.within_count} ಅಳತೆಗಳು (${mainPct}%) ನಿಮ್ಮ ಗುರಿ ವ್ಯಾಪ್ತಿಯ ಒಳಗಿವೆ (CGM ಅಲ್ಲ, ದಾಖಲಿತ ಅಳತೆಗಳ ಶೇಕಡಾವಾರು).`
           : `${tir.within_count} of ${tir.total_observations} recorded readings (${mainPct}%) are within your configured target range. Calculated from recorded readings, not continuous glucose monitoring.`}

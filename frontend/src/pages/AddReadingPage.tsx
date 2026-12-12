@@ -3,6 +3,7 @@ import { CheckCircle2, Save } from 'lucide-react';
 import { GlucoseReading, ReadingContext, UserSettings } from '../types/glucosakhi';
 import { Translations } from '../i18n/translations';
 import { MGDL_PER_MMOLL, toTimestampSeconds } from '../services/storage';
+import { StatusBadge, getTargetStatusForValue } from '../components/StatusBadge';
 
 interface AddReadingPageProps {
   settings: UserSettings;
@@ -18,6 +19,15 @@ const CONTEXT_OPTIONS: ReadingContext[] = [
   '1-Hour After Meal',
   '2-Hour After Meal',
   'Other',
+];
+
+const QUICK_CONTEXT_TAGS = [
+  'Post-Walk',
+  'Light Meal',
+  'High-Carb Meal',
+  'Medication Taken',
+  'Hydrated',
+  'Stress / Poor Sleep',
 ];
 
 function localDateNow(): string {
@@ -55,6 +65,32 @@ export const AddReadingPage: React.FC<AddReadingPageProps> = ({
   const [notes, setNotes] = useState(editingReading?.notes || '');
   const [error, setError] = useState('');
   const [savedBanner, setSavedBanner] = useState(false);
+
+  const parsedInput = Number(valueInput);
+  const hasValidLiveValue = valueInput.trim() !== '' && Number.isFinite(parsedInput) && parsedInput > 0;
+  const liveMgdl = hasValidLiveValue
+    ? settings.unit === 'mmol/L'
+      ? parsedInput * MGDL_PER_MMOLL
+      : parsedInput
+    : null;
+  const liveStatus = getTargetStatusForValue(
+    liveMgdl,
+    settings.targetLowMgdl,
+    settings.targetHighMgdl
+  );
+
+  const liveStatusLabels: Record<string, string> = {
+    within: settings.language === 'kn' ? 'ಗುರಿ ವ್ಯಾಪ್ತಿಯ ಒಳಗೆ' : 'Within Target',
+    above: settings.language === 'kn' ? 'ಗುರಿಗಿಂತ ಹೆಚ್ಚು' : 'Above Target',
+    below: settings.language === 'kn' ? 'ಗುರಿಗಿಂತ ಕಡಿಮೆ' : 'Below Target',
+    unconfigured: settings.language === 'kn' ? 'ಗುರಿ ನಿಗದಿಯಾಗಿಲ್ಲ' : 'Target Unconfigured',
+  };
+
+  const handleAddTag = (tag: string) => {
+    const trimmed = notes.trim();
+    if (trimmed.toLowerCase().includes(tag.toLowerCase())) return;
+    setNotes(trimmed ? `${trimmed} · ${tag}` : tag);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,56 +131,66 @@ export const AddReadingPage: React.FC<AddReadingPageProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold text-[#292536] sm:text-3xl">
+    <div className="w-full space-y-5">
+      <h1 className="text-2xl font-bold text-[#0F172A] sm:text-3xl">
         {editingReading ? t.addForm.titleEdit : t.addForm.titleAdd}
       </h1>
 
-      <form onSubmit={handleSubmit} className="gs-card space-y-6 p-6 sm:p-8">
-        <div>
-          <label className="block text-sm font-semibold text-[#292536]">
-            {t.addForm.glucoseLabel} ({settings.unit})
-          </label>
-          <input
-            type="number"
-            step={settings.unit === 'mmol/L' ? '0.1' : '1'}
-            min="1"
-            required
-            value={valueInput}
-            onChange={(e) => setValueInput(e.target.value)}
-            placeholder={settings.unit === 'mmol/L' ? 'e.g., 6.5' : 'e.g., 118'}
-            className="mt-2 w-full rounded-2xl border border-[#DCD0EA] bg-[#FFFCF8] px-4 py-4 text-3xl font-bold text-[#292536] focus:border-[#514568] focus:outline-none"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <form onSubmit={handleSubmit} className="gs-card space-y-5 p-5 sm:p-7">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-end">
           <div>
-            <label className="block text-sm font-semibold text-[#292536]">{t.addForm.dateLabel}</label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-sm font-semibold text-[#0F172A]">
+                {t.addForm.glucoseLabel} ({settings.unit})
+              </label>
+              {hasValidLiveValue && liveStatus !== 'empty' && (
+                <StatusBadge
+                  status={liveStatus}
+                  label={liveStatusLabels[liveStatus] || liveStatus}
+                />
+              )}
+            </div>
             <input
-              type="date"
+              type="number"
+              step={settings.unit === 'mmol/L' ? '0.1' : '1'}
+              min="1"
               required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#DCD0EA] bg-white px-4 py-3 text-base focus:border-[#514568] focus:outline-none"
+              value={valueInput}
+              onChange={(e) => setValueInput(e.target.value)}
+              placeholder={settings.unit === 'mmol/L' ? 'e.g., 6.5' : 'e.g., 118'}
+              className="mt-2 w-full rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3.5 text-3xl font-bold text-[#0F172A] tabular-nums focus:border-[#0F766E] focus:outline-none"
             />
           </div>
-          <div>
-            <label className="block text-sm font-semibold text-[#292536]">{t.addForm.timeLabel}</label>
-            <input
-              type="time"
-              required
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#DCD0EA] bg-white px-4 py-3 text-base focus:border-[#514568] focus:outline-none"
-            />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold text-[#0F172A]">{t.addForm.dateLabel}</label>
+              <input
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-base tabular-nums focus:border-[#0F766E] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-[#0F172A]">{t.addForm.timeLabel}</label>
+              <input
+                type="time"
+                required
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-base tabular-nums focus:border-[#0F766E] focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-semibold text-[#292536]">
+          <label className="mb-2 block text-sm font-semibold text-[#0F172A]">
             {t.addForm.contextLabel}
           </label>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
             {CONTEXT_OPTIONS.map((opt) => {
               const selected = context === opt;
               return (
@@ -154,8 +200,8 @@ export const AddReadingPage: React.FC<AddReadingPageProps> = ({
                   onClick={() => setContext(opt)}
                   className={`rounded-xl border px-3.5 py-3 text-sm font-semibold transition ${
                     selected
-                      ? 'border-[#514568] bg-[#514568] text-white'
-                      : 'border-[#DCD0EA] bg-[#F4F0FA]/50 text-[#292536] hover:bg-[#F4F0FA]'
+                      ? 'border-[#0F766E] bg-[#0F766E] text-white'
+                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] hover:bg-[#F0FDFA] hover:text-[#0F766E]'
                   }`}
                 >
                   {t.contexts[opt]}
@@ -166,24 +212,36 @@ export const AddReadingPage: React.FC<AddReadingPageProps> = ({
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-[#292536]">{t.addForm.notesLabel}</label>
+          <label className="block text-sm font-semibold text-[#0F172A]">{t.addForm.notesLabel}</label>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {QUICK_CONTEXT_TAGS.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => handleAddTag(tag)}
+                className="rounded-full border border-[#99F6E4] bg-[#F0FDFA] px-3 py-1 text-xs font-semibold text-[#0F766E] transition hover:bg-[#CCFBF1]"
+              >
+                + {tag}
+              </button>
+            ))}
+          </div>
           <textarea
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder={t.addForm.notesPlaceholder}
-            className="mt-1.5 w-full rounded-xl border border-[#DCD0EA] bg-white px-4 py-3 text-sm focus:border-[#514568] focus:outline-none"
+            className="mt-2.5 w-full rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm focus:border-[#0F766E] focus:outline-none"
           />
         </div>
 
         {error && (
-          <div className="rounded-xl border border-[#F2C6C6] bg-[#FCEEEE] px-4 py-3 text-sm text-[#B54949]">
+          <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#DC2626]">
             {error}
           </div>
         )}
 
         {savedBanner && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#BFE0E6] bg-[#EAF4F6] px-4 py-3 text-sm font-semibold text-[#2E7D8C]">
+          <div className="flex items-center gap-2 rounded-xl border border-[#99F6E4] bg-[#F0FDFA] px-4 py-3 text-sm font-semibold text-[#0F766E]">
             <CheckCircle2 className="h-4 w-4" />
             <span>{t.addForm.savedSuccess}</span>
           </div>

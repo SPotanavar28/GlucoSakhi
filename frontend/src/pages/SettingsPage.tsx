@@ -136,7 +136,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="w-full space-y-5">
       <h1 className="text-2xl font-bold text-[#292536] sm:text-3xl">{t.settingsPage.title}</h1>
 
       {notice && (
@@ -164,8 +164,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   onClick={() => onUpdateSettings({ ...settings, language: lang })}
                   className={`flex-1 rounded-xl border py-2.5 text-sm font-semibold ${
                     settings.language === lang
-                      ? 'border-[#514568] bg-[#514568] text-white'
-                      : 'border-[#DCD0EA] bg-white text-[#292536]'
+                      ? 'border-[#0F766E] bg-[#0F766E] text-white'
+                      : 'border-[#E2E8F0] bg-white text-[#0F172A]'
                   }`}
                 >
                   {lang === 'en' ? 'English' : 'ಕನ್ನಡ'}
@@ -184,8 +184,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   onClick={() => onUpdateSettings({ ...settings, mode: m })}
                   className={`flex-1 rounded-xl border py-2.5 text-sm font-semibold ${
                     settings.mode === m
-                      ? 'border-[#514568] bg-[#514568] text-white'
-                      : 'border-[#DCD0EA] bg-white text-[#292536]'
+                      ? 'border-[#0F766E] bg-[#0F766E] text-white'
+                      : 'border-[#E2E8F0] bg-white text-[#0F172A]'
                   }`}
                 >
                   {m === 'simple' ? t.simpleMode : t.detailedMode}
@@ -285,6 +285,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </div>
       </form>
 
+      {/* Accessibility & Backup Grid */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       {/* Accessibility & Voice */}
       <div className="gs-card space-y-4 p-6">
         <h2 className="text-lg font-bold text-[#292536]">{t.settingsPage.accessibilitySection}</h2>
@@ -301,8 +303,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 onClick={() => onUpdateSettings({ ...settings, textSize: sz })}
                 className={`rounded-xl border px-4 py-2 text-xs font-semibold ${
                   settings.textSize === sz
-                    ? 'border-[#514568] bg-[#514568] text-white'
-                    : 'border-[#DCD0EA] bg-white text-[#292536]'
+                    ? 'border-[#0F766E] bg-[#0F766E] text-white'
+                    : 'border-[#E2E8F0] bg-white text-[#0F172A]'
                 }`}
               >
                 {sz === 'normal' ? t.settingsPage.normal : t.settingsPage.large}
@@ -317,7 +319,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             type="checkbox"
             checked={settings.voiceEnabled}
             onChange={(e) => onUpdateSettings({ ...settings, voiceEnabled: e.target.checked })}
-            className="h-5 w-5 accent-[#514568]"
+            className="h-5 w-5 accent-[#0F766E]"
           />
         </label>
 
@@ -332,7 +334,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             step="0.05"
             value={settings.voiceRate}
             onChange={(e) => onUpdateSettings({ ...settings, voiceRate: Number(e.target.value) })}
-            className="mt-1 w-full accent-[#514568]"
+            className="mt-1 w-full accent-[#0F766E]"
           />
         </div>
       </div>
@@ -373,6 +375,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <span>{t.settingsPage.deleteAll}</span>
           </button>
         </div>
+      </div>
       </div>
 
       <ConfirmModal
