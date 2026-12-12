@@ -1,4 +1,4 @@
-# GlucoSakhi (ग्लाइको सखी)
+# GlucoSakhi 
 
 > **"A Little Care, A Better Understanding."**
 
